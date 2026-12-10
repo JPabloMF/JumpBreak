@@ -224,7 +224,13 @@ button, a, input, label {
    Keyframes rather than transitions, so they never fight the
    [data-phase] colour transition on the same element.
 --------------------------------------------------------------- */
+.route-stack { position: relative; }
 .route-stack > * { grid-area: 1 / 1; }
+
+/* The outgoing view is taken out of flow so a long page (Settings) can't
+   hold the stack — and the screen it lands on — at its own height. */
+.push-forward-leave-active,
+.push-back-leave-active { position: absolute; inset: 0; overflow: hidden; }
 
 .push-forward-enter-active { animation: push-in 420ms var(--ease-fluid) both; z-index: 1; }
 .push-forward-leave-active { animation: recede 420ms var(--ease-fluid) both; }

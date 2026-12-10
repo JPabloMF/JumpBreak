@@ -50,8 +50,12 @@ watchEffect(() => {
   <div class="route-stack grid min-h-full overflow-x-clip">
     <RouterView v-slot="{ Component }">
       <!-- First paint just fades; only real navigation slides. -->
+      <!-- type="animation": view roots also carry the 500 ms skin-colour
+           transition, and without this Vue waits on transitionend events
+           that never fire when the colours don't change. -->
       <Transition
         :name="`push-${direction}`"
+        type="animation"
         appear
         appear-from-class=""
         appear-active-class="animate-fade-in"
