@@ -1,0 +1,253 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Slate-blue core ramp — the resting identity of the app */
+  --color-ink-950: #0e1217;
+  --color-ink-900: #161c24;
+  --color-ink-800: #1b2a3b;
+  --color-ink-600: #44637f;
+  --color-ink-400: #7d93a8;
+  --color-ink-300: #a8bccd;
+  --color-ink-200: #dbe3ec;
+  --color-ink-100: #eef1f5;
+  --color-ink-50:  #f3f4f6;
+
+  /* Jump set — high-alarm orange */
+  --color-jump-500: #ff6a2a;
+  --color-jump-950: #200c02;
+
+  /* Rest — mint */
+  --color-rest-100: #d8ecdf;
+  --color-rest-50:  #e7f3ea;
+  --color-rest-900: #14432b;
+
+  /* Phase-skin slots. Declared here so Tailwind emits `bg-skin-bg`,
+     `text-skin-ink` and friends; the values below are the focus (light)
+     skin, and each phase block further down re-declares these same
+     custom properties so a whole subtree re-skins at once.
+
+     These must be the real theme variables, not aliases pointing at a
+     second layer: `--color-x: var(--y)` is resolved where it is declared,
+     so redefining `--y` on a descendant would never reach the utility. */
+  --color-skin-bg:        #f3f4f6;
+  --color-skin-surface:   #ffffff;
+  --color-skin-ink:       #1b2a3b;
+  --color-skin-muted:     #5b6b7c;
+  --color-skin-accent:    #44637f;
+  --color-skin-on-accent: #ffffff;
+  --color-skin-badge:     #dbe3ec;
+  --color-skin-on-badge:  #4a5c70;
+  --color-skin-track:     #c7d2dc;
+  --color-skin-line:      #e3e8ee;
+  /* Desktop header bar and sidebar. Usually the surface colour, but the
+     jump skin's surface is near-black and would swallow its dark ink. */
+  --color-skin-chrome:    #ffffff;
+
+  /* Spring-shaped easings. `fluid` is critically damped (no overshoot)
+     for things that simply arrive; `snap` overshoots a touch and is
+     reserved for direct taps — switches, segments, presses. */
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: linear(0, 0.2 6%, 0.55 14%, 0.84 24%, 1.03 36%, 1.07 45%, 1.05 54%, 1.01 66%, 0.995 80%, 1);
+
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-rise: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes rise {
+  from { transform: translateY(10px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* A changed value drops into place, like a counter flipping. */
+@keyframes value-in {
+  from { transform: translateY(-35%); opacity: 0; filter: blur(3px); }
+  to   { transform: translateY(0);    opacity: 1; filter: blur(0); }
+}
+
+@keyframes dot-pop {
+  0%   { transform: scale(0.4); }
+  100% { transform: scale(1); }
+}
+
+/* Bars reveal upward from the baseline. Clipping rather than scaling
+   keeps the dashed outline of today's bar from stretching. */
+@keyframes bar-in {
+  from { clip-path: inset(100% 0 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+
+/* ---------------------------------------------------------------
+   Phase skins
+   Each block re-declares the theme's `--color-skin-*` slots, so every
+   `bg-skin-*` / `text-skin-*` utility inside the subtree repaints.
+   `focus` is the only phase with a dark variant — jumping and resting
+   are deliberately loud and keep their own colour at night.
+--------------------------------------------------------------- */
+
+.dark,
+.dark [data-phase="focus"] {
+  --color-skin-bg:        var(--color-ink-950);
+  --color-skin-surface:   var(--color-ink-900);
+  --color-skin-ink:       #ffffff;
+  --color-skin-muted:     #9aa7b5;
+  --color-skin-accent:    #93b5d6;
+  --color-skin-on-accent: #15212e;
+  --color-skin-badge:     #1e2936;
+  --color-skin-on-badge:  #9dbbd8;
+  --color-skin-track:     #2b3744;
+  --color-skin-line:      #222b36;
+  --color-skin-chrome:    var(--color-ink-900);
+}
+
+[data-phase="jump"] {
+  --color-skin-bg:        var(--color-jump-500);
+  --color-skin-surface:   var(--color-jump-950);
+  --color-skin-ink:       var(--color-jump-950);
+  --color-skin-muted:     #5c2a12;
+  --color-skin-accent:    var(--color-jump-950);
+  --color-skin-on-accent: var(--color-jump-500);
+  --color-skin-badge:     var(--color-jump-950);
+  --color-skin-on-badge:  var(--color-jump-500);
+  --color-skin-track:     #c24f1f;
+  --color-skin-line:      #d4551f;
+  --color-skin-chrome:    #f25c1c;
+}
+
+[data-phase="rest"],
+[data-phase="longBreak"] {
+  --color-skin-bg:        var(--color-rest-100);
+  --color-skin-surface:   var(--color-rest-50);
+  --color-skin-ink:       var(--color-rest-900);
+  --color-skin-muted:     #4a6b57;
+  --color-skin-accent:    var(--color-rest-900);
+  --color-skin-on-accent: #ffffff;
+  --color-skin-badge:     var(--color-rest-900);
+  --color-skin-on-badge:  var(--color-rest-100);
+  --color-skin-track:     #a9ccb6;
+  --color-skin-line:      #c3dfcd;
+  --color-skin-chrome:    var(--color-rest-50);
+}
+
+/* ---------------------------------------------------------------
+   Skin cross-fade
+   Registering the skin slots as real <color> properties lets them
+   interpolate. The phase root (and :root, for the theme switch)
+   transitions the variables themselves, so every descendant —
+   cards, header, buttons, text — repaints in lockstep instead of
+   only the root background fading while the rest snaps.
+--------------------------------------------------------------- */
+@property --color-skin-bg        { syntax: "<color>"; inherits: true; initial-value: #f3f4f6; }
+@property --color-skin-surface   { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --color-skin-ink       { syntax: "<color>"; inherits: true; initial-value: #1b2a3b; }
+@property --color-skin-muted     { syntax: "<color>"; inherits: true; initial-value: #5b6b7c; }
+@property --color-skin-accent    { syntax: "<color>"; inherits: true; initial-value: #44637f; }
+@property --color-skin-on-accent { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --color-skin-badge     { syntax: "<color>"; inherits: true; initial-value: #dbe3ec; }
+@property --color-skin-on-badge  { syntax: "<color>"; inherits: true; initial-value: #4a5c70; }
+@property --color-skin-track     { syntax: "<color>"; inherits: true; initial-value: #c7d2dc; }
+@property --color-skin-line      { syntax: "<color>"; inherits: true; initial-value: #e3e8ee; }
+@property --color-skin-chrome    { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+
+:root,
+[data-phase] {
+  transition-property:
+    --color-skin-bg, --color-skin-surface, --color-skin-ink, --color-skin-muted,
+    --color-skin-accent, --color-skin-on-accent, --color-skin-badge,
+    --color-skin-on-badge, --color-skin-track, --color-skin-line, --color-skin-chrome;
+  transition-duration: 500ms;
+  transition-timing-function: var(--ease-fluid);
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: var(--color-skin-bg);
+  color: var(--color-skin-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The timer must never reflow as digits change. */
+.tabnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Installed on an iPhone, viewport-fit=cover runs the page under the
+   status bar and home indicator. Padding the view roots (not #app) keeps
+   each phase's background painting edge to edge behind them. */
+.safe-area {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.no-select { user-select: none; -webkit-user-select: none; }
+
+/* No 300 ms double-tap wait and no grey flash: press feedback is ours. */
+button, a, input, label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------------------------------------------------------------
+   Timer digits
+   Each changed digit falls in from above while the old one falls
+   away, so a countdown reads as motion rather than a flicker.
+--------------------------------------------------------------- */
+.digit-enter-active,
+.digit-leave-active {
+  transition: transform 380ms var(--ease-fluid), opacity 260ms ease-out, filter 260ms ease-out;
+}
+.digit-leave-active { position: absolute; inset: 0; }
+.digit-enter-from   { transform: translateY(-28%); opacity: 0; filter: blur(4px); }
+.digit-leave-to     { transform: translateY(28%);  opacity: 0; filter: blur(4px); }
+
+/* ---------------------------------------------------------------
+   Route push
+   Screens opened from the timer slide in from the right and leave
+   the same way they came; the timer recedes slightly underneath.
+   Keyframes rather than transitions, so they never fight the
+   [data-phase] colour transition on the same element.
+--------------------------------------------------------------- */
+.route-stack > * { grid-area: 1 / 1; }
+
+.push-forward-enter-active { animation: push-in 420ms var(--ease-fluid) both; z-index: 1; }
+.push-forward-leave-active { animation: recede 420ms var(--ease-fluid) both; }
+.push-back-enter-active    { animation: recede 420ms var(--ease-fluid) reverse both; }
+.push-back-leave-active    { animation: push-in 380ms var(--ease-fluid) reverse both; z-index: 1; }
+
+@keyframes push-in {
+  from { transform: translateX(min(12vw, 64px)); opacity: 0; }
+  to   { transform: translateX(0);              opacity: 1; }
+}
+@keyframes recede {
+  from { transform: translateX(0);                 opacity: 1; }
+  to   { transform: translateX(max(-4vw, -24px)); opacity: 0; }
+}
+
+::-webkit-scrollbar        { width: 4px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  { background: var(--color-skin-track); border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
