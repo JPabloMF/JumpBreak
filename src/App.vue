@@ -1,11 +1,15 @@
 <script setup>
-import { ref, watchEffect, onBeforeUnmount } from 'vue'
+import { ref, computed, watchEffect, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useSettingsStore } from './stores/settings'
 import { useSessionStore } from './stores/session'
+import { useStatsStore } from './stores/stats'
+import { kcalForJumps } from './data/calories'
+import CaloriesBar from './components/CaloriesBar.vue'
 
 const settings = useSettingsStore()
 const session = useSessionStore()
+const stats = useStatsStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -39,15 +43,22 @@ const themeColors = {
   longBreak: '#d8ecdf',
 }
 const themeMeta = document.querySelector('meta[name="theme-color"]')
+// The phase on screen: only the timer changes skin, every other view is focus.
+const screenPhase = computed(() => (route.name === 'timer' ? session.kind : 'focus'))
+
 watchEffect(() => {
-  const kind = route.name === 'timer' ? session.kind : 'focus'
+  const kind = screenPhase.value
   const key = kind === 'focus' && dark.value ? 'focusDark' : kind
   themeMeta?.setAttribute('content', themeColors[key])
 })
+
+const lastSetKcal = computed(() =>
+  session.lastSetJumps ? kcalForJumps(session.lastSetJumps) : null
+)
 </script>
 
 <template>
-  <div class="route-stack grid min-h-full overflow-x-clip">
+  <div class="route-stack with-footer grid min-h-full overflow-x-clip">
     <RouterView v-slot="{ Component }">
       <!-- First paint just fades; only real navigation slides. -->
       <!-- type="animation": view roots also carry the 500 ms skin-colour
@@ -65,4 +76,12 @@ watchEffect(() => {
       </Transition>
     </RouterView>
   </div>
+
+  <!-- Lives outside the views so it stays put across navigation; its own
+       data-phase keeps it in the skin of whatever screen is showing. -->
+  <CaloriesBar
+    :data-phase="screenPhase"
+    :today="stats.kcalToday"
+    :last-set="lastSetKcal"
+  />
 </template>

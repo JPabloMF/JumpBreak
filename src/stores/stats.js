@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onScopeDispose } from 'vue'
 import { useSettingsStore } from './settings'
+import { kcalForJumps } from '../data/calories'
 
 const STORAGE_KEY = 'jumpbreak.stats'
 
@@ -18,10 +19,13 @@ function load() {
   }
 }
 
-/** One record per calendar day: jumps counted, seconds jumped, breaks taken. */
+/** One record per calendar day: jumps counted, seconds jumped, breaks taken, kcal burned. */
 function blankDay() {
-  return { jumps: 0, jumpSeconds: 0, breaks: 0 }
+  return { jumps: 0, jumpSeconds: 0, breaks: 0, kcal: 0 }
 }
+
+// Days recorded before calories existed have no `kcal`; derive it from their jumps.
+const kcalOf = (record) => record.kcal ?? kcalForJumps(record.jumps)
 
 export const useStatsStore = defineStore('stats', () => {
   const settings = useSettingsStore()
@@ -44,7 +48,23 @@ export const useStatsStore = defineStore('stats', () => {
     return days.value[key]
   }
 
-  const today = computed(() => days.value[dayKey()] ?? blankDay())
+  // `today` must notice midnight even when nothing else changes — an app
+  // left open overnight would otherwise keep showing yesterday's totals.
+  const currentDay = ref(dayKey())
+  const refreshDay = () => {
+    const key = dayKey()
+    if (key !== currentDay.value) currentDay.value = key
+  }
+  const dayTimer = setInterval(refreshDay, 30_000)
+  document.addEventListener('visibilitychange', refreshDay)
+  onScopeDispose(() => {
+    clearInterval(dayTimer)
+    document.removeEventListener('visibilitychange', refreshDay)
+  })
+
+  const today = computed(() => days.value[currentDay.value] ?? blankDay())
+
+  const kcalToday = computed(() => kcalOf(today.value))
 
   const target = computed(() =>
     settings.state.goalMetric === 'jumps'
@@ -69,6 +89,7 @@ export const useStatsStore = defineStore('stats', () => {
 
   /** Oldest-first list of the last seven days, today last. */
   const lastSevenDays = computed(() => {
+    currentDay.value // re-run at midnight so the week shifts along
     const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
     const out = []
     for (let offset = 6; offset >= 0; offset -= 1) {
@@ -93,6 +114,7 @@ export const useStatsStore = defineStore('stats', () => {
 
   /** Consecutive days up to yesterday that met the goal, plus today if met. */
   const streak = computed(() => {
+    currentDay.value // re-run at midnight
     let count = 0
     for (let offset = 0; offset < 365; offset += 1) {
       const date = new Date()
@@ -114,15 +136,20 @@ export const useStatsStore = defineStore('stats', () => {
   })
 
   function addJumps(count = 1) {
-    dayRecord(dayKey()).jumps += count
+    refreshDay()
+    const record = dayRecord(currentDay.value)
+    record.kcal = kcalOf(record) + kcalForJumps(count)
+    record.jumps += count
   }
 
   function addJumpSeconds(seconds) {
-    dayRecord(dayKey()).jumpSeconds += seconds
+    refreshDay()
+    dayRecord(currentDay.value).jumpSeconds += seconds
   }
 
   function addBreak() {
-    dayRecord(dayKey()).breaks += 1
+    refreshDay()
+    dayRecord(currentDay.value).breaks += 1
   }
 
   return {
@@ -134,6 +161,7 @@ export const useStatsStore = defineStore('stats', () => {
     percent,
     goalMet,
     jumpMinutesToday,
+    kcalToday,
     lastSevenDays,
     streak,
     addJumps,

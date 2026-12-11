@@ -1,10 +1,16 @@
 <script setup>
-import { ref, nextTick, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted } from 'vue'
+import { kcalForJumps, formatKcal } from '../data/calories'
 
 const emit = defineEmits(['submit', 'skip'])
 
 const count = ref('')
 const field = ref(null)
+
+const setKcal = computed(() => {
+  const jumps = Number(count.value)
+  return Number.isFinite(jumps) && jumps > 0 ? formatKcal(kcalForJumps(jumps)) : '0'
+})
 
 // The set has just ended and both hands are free — put the caret in the
 // field so the count can be typed without aiming at it first.
@@ -40,6 +46,10 @@ function submit() {
       autocomplete="off"
       class="tabnum mt-2 w-full rounded-3xl bg-skin-surface py-6 text-center text-[56px] font-extrabold leading-none tracking-[-0.04em] text-skin-on-accent placeholder:opacity-40 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skin-accent"
     />
+
+    <p class="tabnum mt-2 text-center text-[14px] font-semibold text-skin-ink">
+      ≈ {{ setKcal }} kcal this set
+    </p>
 
     <button
       type="submit"
