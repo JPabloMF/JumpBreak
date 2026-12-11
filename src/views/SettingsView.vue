@@ -23,6 +23,16 @@ function retime(key, value) {
   session.rebuild()
 }
 
+// Set and rest lengths are stored in seconds (presets and the session
+// count in seconds) but edited in minutes. Decimals cover short sets:
+// 0.5 min is 30 s.
+const toMinutes = (seconds) => Math.round((seconds / 60) * 100) / 100
+
+function retimeMinutes(key, minutesValue) {
+  const seconds = Math.round(minutesValue * 60)
+  if (seconds !== settings.state[key]) retime(key, seconds)
+}
+
 function choosePreset(id) {
   settings.applyPreset(id)
   session.rebuild()
@@ -82,23 +92,25 @@ const patternLabel = (value) =>
         <SettingsGroup label="Jumping">
           <SettingRow label="Jump set length">
             <NumberField
-              label="Jump set length in seconds"
-              suffix="s"
-              :min="5"
-              :max="600"
-              :model-value="settings.state.jumpSetSec"
-              @update:model-value="retime('jumpSetSec', $event)"
+              label="Jump set length in minutes"
+              suffix="min"
+              :decimals="2"
+              :min="0.1"
+              :max="10"
+              :model-value="toMinutes(settings.state.jumpSetSec)"
+              @update:model-value="retimeMinutes('jumpSetSec', $event)"
             />
           </SettingRow>
 
           <SettingRow label="Rest between sets">
             <NumberField
-              label="Rest between sets in seconds"
-              suffix="s"
-              :min="5"
-              :max="600"
-              :model-value="settings.state.restSec"
-              @update:model-value="retime('restSec', $event)"
+              label="Rest between sets in minutes"
+              suffix="min"
+              :decimals="2"
+              :min="0.1"
+              :max="10"
+              :model-value="toMinutes(settings.state.restSec)"
+              @update:model-value="retimeMinutes('restSec', $event)"
             />
           </SettingRow>
 

@@ -142,8 +142,9 @@ Don't "fix" these without asking:
 - Settings values rendered as plain bold text that cycle through allowed
   values on tap, rather than steppers. The design has no steppers.
   Exception: *Jump set length* and *Rest between sets* are free-entry
-  `NumberField`s (5–600 s) at the user's request, so any custom value
-  can be typed. They commit on Enter/blur, not per keystroke, because
+  `NumberField`s at the user's request, so any custom value can be
+  typed. They are edited in minutes (0.1–10, two decimals) but stored
+  in seconds, which presets and the session queue use. They commit on Enter/blur, not per keystroke, because
   each timing change rebuilds the session.
 - The calendar icon on the phone work screen. It is *not* in the design
   — it was added because otherwise the Today screen is unreachable on a

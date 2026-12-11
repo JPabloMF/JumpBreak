@@ -12,6 +12,8 @@ const props = defineProps({
   max: { type: Number, default: 999 },
   suffix: { type: String, default: '' },
   label: { type: String, required: true },
+  /** Decimal places accepted; 0 keeps the field to whole numbers. */
+  decimals: { type: Number, default: 0 },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -22,8 +24,13 @@ watch(
   (value) => (draft.value = String(value))
 )
 
+function round(value) {
+  const factor = 10 ** props.decimals
+  return Math.round(value * factor) / factor
+}
+
 function commit() {
-  const value = Math.trunc(Number(draft.value))
+  const value = props.decimals ? round(Number(draft.value)) : Math.trunc(Number(draft.value))
   // Empty or junk input snaps back rather than writing a broken timing.
   if (draft.value === '' || !Number.isFinite(value)) {
     draft.value = String(props.modelValue)
@@ -40,10 +47,10 @@ function commit() {
     <input
       v-model="draft"
       type="number"
-      inputmode="numeric"
+      :inputmode="decimals ? 'decimal' : 'numeric'"
       :min="min"
       :max="max"
-      step="1"
+      :step="decimals ? 'any' : 1"
       :aria-label="label"
       class="tabnum w-[5ch] rounded-md border border-skin-line bg-skin-bg px-1.5 py-0.5 text-right font-bold text-skin-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skin-accent"
       @change="commit"
