@@ -10,7 +10,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
  * Drawn in `currentColor`, so it takes the phase skin's ink.
  */
 const props = defineProps({
-  // jump — rope skipping · step — low-impact side step
+  // focus — reading a book (head and shoulders) · jump — rope skipping · step — low-impact side step
   // rest — breathing, with a sip of water · walk — walking in place
   mode: { type: String, default: 'jump' },
   // Frozen mid-pose while the session is paused.
@@ -23,6 +23,8 @@ const STEP_CYCLE = 0.9
 const BREATH = 3.2
 const SIP_EVERY = 7
 const WALK_CYCLE = 1.1
+const READ_LINE = 2.2
+const PAGE_EVERY = 8
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 const t = ref(0) // seconds of motion actually played
@@ -181,12 +183,30 @@ const ropePath = computed(() => {
   return `M${pt(handL)} C${(handL[0] - spread).toFixed(2)} ${cy.toFixed(2)} ${(handR[0] + spread).toFixed(2)} ${cy.toFixed(2)} ${pt(handR)}`
 })
 
+/**
+ * The focus figure is a head-and-shoulders reader, so it has its own few
+ * points rather than the full skeleton. The head tracks along each line
+ * and snaps back for the next, and a page turns every few seconds.
+ */
+const reader = computed(() => {
+  const time = t.value
+  const breath = (1 - Math.cos((time / BREATH) * Math.PI * 2)) / 2
+  const line = (time % READ_LINE) / READ_LINE
+  // Slow sweep right across 85% of the line, quick return to the left.
+  const scan = line < 0.85 ? smooth(line / 0.85) : 1 - smooth((line - 0.85) / 0.15)
+  const page = (time % PAGE_EVERY) / PAGE_EVERY
+  // The turn fills the last ~12% of the cycle: scaleX 1 → -1 swings the
+  // right page over the spine onto the left.
+  const turn = page > 0.88 ? Math.cos(Math.PI * smooth((page - 0.88) / 0.12)) : null
+  return { lift: -breath * 1.2, headX: -1.8 + scan * 3.6, turn }
+})
+
 const shadowScale = computed(() => 1 - pose.value.airborne / 30)
 </script>
 
 <template>
   <svg
-    viewBox="0 0 120 150"
+    :viewBox="mode === 'focus' ? '0 30 120 90' : '0 0 120 150'"
     class="overflow-visible text-skin-ink"
     fill="none"
     stroke="currentColor"
@@ -194,6 +214,34 @@ const shadowScale = computed(() => 1 - pose.value.airborne / 30)
     stroke-linejoin="round"
     aria-hidden="true"
   >
+    <!-- Focus: reading, cropped to head and shoulders -->
+    <g v-if="mode === 'focus'" :transform="`translate(0 ${reader.lift})`">
+      <path d="M18 121.5 C18 94 34 82 60 82 C86 82 102 94 102 121.5 Z" fill="currentColor" stroke="none" />
+      <rect x="52.5" y="64" width="15" height="22" rx="4" fill="currentColor" stroke="none" />
+      <circle :cx="60 + reader.headX" cy="55" r="17" fill="currentColor" stroke="none" />
+
+      <g stroke-width="2.5" style="fill: var(--color-skin-bg)">
+        <path d="M60 94 Q46 89 30 91 L30 114 Q46 112 60 117 Z" />
+        <path d="M60 94 Q74 89 90 91 L90 114 Q74 112 60 117 Z" />
+      </g>
+      <g stroke-width="1.5" opacity="0.4">
+        <path d="M36 97 H54 M36 102 H54 M36 107 H50" />
+        <path d="M66 97 H84 M66 102 H84 M66 107 H80" />
+      </g>
+      <path
+        v-if="reader.turn !== null"
+        d="M60 94 Q74 86 90 88 L90 112 Q74 110 60 117 Z"
+        :transform="`translate(60 0) scale(${reader.turn.toFixed(3)} 1) translate(-60 0)`"
+        stroke-width="2.5"
+        style="fill: var(--color-skin-bg)"
+      />
+
+      <!-- Hands at the book's outer edges -->
+      <circle cx="30" cy="110" r="5" fill="currentColor" stroke="none" />
+      <circle cx="90" cy="110" r="5" fill="currentColor" stroke="none" />
+    </g>
+
+    <template v-else>
     <!-- Ground shadow shrinks while airborne -->
     <ellipse
       cx="60"
@@ -249,5 +297,6 @@ const shadowScale = computed(() => 1 - pose.value.airborne / 30)
 
     <!-- Rope in front on the way down -->
     <path v-if="pose.rope && pose.rope.front" :d="ropePath" stroke-width="2" />
+    </template>
   </svg>
 </template>

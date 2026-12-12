@@ -123,8 +123,8 @@ ordering — `advance()` moves the index out from under it.
 
 Presentational and prop-driven; the views own the store wiring.
 `JumpBuddy` is the animated figure (not in the original artboards;
-added on request). Modes: `jump`, `step` (low-impact), `rest` (breathe
-and sip), `walk` (long break). It is posed per frame in JS from one
+added on request). Modes: `focus` (head-and-shoulders reader), `jump`, `step`
+(low-impact), `rest` (breathe and sip), `walk` (long break). It is posed per frame in JS from one
 clock, because the rope's behind/in-front swap and the hop timing both
 derive from the rope angle; it freezes when `playing` is false and holds
 a still pose under `prefers-reduced-motion`. Its heights in `TimerView`

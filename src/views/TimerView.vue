@@ -29,7 +29,7 @@ const buddyMode = computed(() => {
   }
   if (session.kind === 'rest') return 'rest'
   if (session.kind === 'longBreak') return 'walk'
-  return null
+  return 'focus'
 })
 
 const primaryLabel = computed(() => {
@@ -164,7 +164,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <PhaseBadge v-if="session.kind === 'focus'" :label="session.badge" class="mb-5" />
 
           <JumpBuddy
-            v-if="isRest && buddyMode"
+            v-if="!isJump && buddyMode"
             :mode="buddyMode"
             :playing="session.running"
             class="mb-3 h-[min(8rem,16vh)] w-auto lg:h-40"
